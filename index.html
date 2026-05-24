@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>RivenX Circle</title>
+</head>
+
+<body style="margin:0;background:#0B0F1A;color:#E8F6FF;font-family:Consolas,monospace;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;">
+
+  <main style="max-width:720px;width:100%;border:1px solid #1f3347;border-radius:18px;padding:36px;background:#070B12;box-shadow:0 0 40px rgba(0,229,255,.12);">
+
+    <p style="color:#7b8a9a;margin-top:0;">rivenx://circle</p>
+
+    <h1 style="color:#00E5FF;font-size:42px;margin-bottom:8px;">RivenX Circle</h1>
+
+    <h2 style="font-size:22px;margin-top:0;">Dijital Uğrak Noktası</h2>
+
+    <p style="line-height:1.8;color:#b9c7d6;">
+      Toplantın olmasa bile burası bir eşiktir.
+      Buraya her gelişin zamanla ilişki kurar.
+    </p>
+
+    <p style="color:#48ff9b;font-size:20px;margin-top:28px;">
+      Her giriş bir AN kaydıdır.
+    </p>
+
+    <button onclick="showMoment()" style="margin-top:22px;background:transparent;color:#00E5FF;border:1px solid #00E5FF;padding:12px 16px;border-radius:12px;font-family:Consolas,monospace;cursor:pointer;">
+      an_kaydını_kontrol_et
+    </button>
+
+    <div id="note" style="display:none;margin-top:28px;color:#48ff9b;line-height:1.8;"></div>
+
+    <section style="margin-top:42px;border-top:1px dashed #1f3347;padding-top:28px;">
+      <h3 style="color:#00E5FF;margin-bottom:8px;">Bir AN bırak</h3>
+
+      <p style="color:#7b8a9a;line-height:1.7;">
+        Bu alana bıraktığın şey zamanla birlikte saklanır.
+      </p>
+
+      <textarea
+        id="momentInput"
+        placeholder="Bir AN bırak..."
+        style="width:100%;min-height:110px;background:#05080f;color:#E8F6FF;border:1px solid #1f3347;border-radius:12px;padding:16px;font-family:Consolas,monospace;box-sizing:border-box;resize:vertical;margin-top:12px;"
+      ></textarea>
+
+      <button onclick="saveMoment()" style="margin-top:18px;background:transparent;color:#00E5FF;border:1px solid #00E5FF;padding:12px 16px;border-radius:12px;font-family:Consolas,monospace;cursor:pointer;">
+        anı_bırak
+      </button>
+
+      <div id="moments" style="margin-top:28px;"></div>
+    </section>
+
+  </main>
+
+  <script>
+    function getVisitData() {
+      const now = new Date();
+
+      let firstVisit = localStorage.getItem("firstVisit");
+      let visitCount = localStorage.getItem("visitCount");
+      let lastVisit = localStorage.getItem("realLastVisit");
+
+      if (!firstVisit) {
+        firstVisit = now.getTime();
+        localStorage.setItem("firstVisit", firstVisit);
+      }
+
+      visitCount = visitCount ? parseInt(visitCount) + 1 : 1;
+      localStorage.setItem("visitCount", visitCount);
+      localStorage.setItem("realLastVisit", now.getTime());
+
+      return {
+        now,
+        firstVisit: new Date(parseInt(firstVisit)),
+        lastVisit: lastVisit ? new Date(parseInt(lastVisit)) : null,
+        visitCount
+      };
+    }
+
+    const visitData = getVisitData();
+
+    function elapsedText(lastVisit) {
+      if (!lastVisit) return "Zaman henüz birikmedi.";
+
+      const diffMs = new Date().getTime() - lastVisit.getTime();
+      const hours = Math.floor(diffMs / (1000 * 60 * 60));
+
+      if (hours === 0) return "Bir saatten az zaman geçti.";
+      if (hours < 24) return hours + " saat geçti.";
+
+      const days = Math.floor(hours / 24);
+      return days + " gün geçti.";
+    }
+
+    async function showMoment() {
+      const note = document.getElementById("note");
+      note.style.display = "block";
+      note.innerHTML = "&gt; AN kaydı okunuyor...";
+
+      navigator.geolocation.getCurrentPosition(
+        async function(pos) {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const url = "https://api.sunrise-sunset.org/json?lat=" + lat + "&lng=" + lng + "&formatted=0";
+
+          const res = await fetch(url);
+          const data = await res.json();
+
+          const sunrise = new Date(data.results.sunrise);
+          const sunset = new Date(data.results.sunset);
+
+          note.innerHTML =
+            "&gt; İlk giriş: " + visitData.firstVisit.toLocaleString("tr-TR") + "<br>" +
+            "&gt; Son giriş: " + (visitData.lastVisit ? visitData.lastVisit.toLocaleString("tr-TR") : "İlk giriş") + "<br>" +
+            "&gt; Giriş sayısı: " + visitData.visitCount + "<br>" +
+            "&gt; Geçen zaman: " + elapsedText(visitData.lastVisit) + "<br><br>" +
+            "&gt; Gün doğumu: " + sunrise.toLocaleTimeString("tr-TR") + "<br>" +
+            "&gt; Gün batımı: " + sunset.toLocaleTimeString("tr-TR") + "<br><br>" +
+            "&gt; Son varlığından beri zaman ilerledi.<br>" +
+            "&gt; Güneş yeniden doğdu.<br><br>" +
+            "&gt; Her giriş bir AN kaydıdır.";
+        },
+        function() {
+          note.innerHTML =
+            "&gt; İlk giriş: " + visitData.firstVisit.toLocaleString("tr-TR") + "<br>" +
+            "&gt; Son giriş: " + (visitData.lastVisit ? visitData.lastVisit.toLocaleString("tr-TR") : "İlk giriş") + "<br>" +
+            "&gt; Giriş sayısı: " + visitData.visitCount + "<br>" +
+            "&gt; Geçen zaman: " + elapsedText(visitData.lastVisit) + "<br><br>" +
+            "&gt; Konum izni verilmedi.<br>" +
+            "&gt; Yine de bu giriş kaydedildi.<br>" +
+            "&gt; Her giriş bir AN kaydıdır.";
+        }
+      );
+    }
+
+    function loadMoments() {
+      const box = document.getElementById("moments");
+      const moments = JSON.parse(localStorage.getItem("moments") || "[]");
+
+      box.innerHTML = "";
+
+      moments.slice().reverse().forEach(function(item) {
+        box.innerHTML +=
+          "<div style='margin-top:14px;padding:16px;border:1px solid #1f3347;border-radius:12px;background:#05080f;'>" +
+            "<div style='color:#7b8a9a;font-size:12px;margin-bottom:10px;'>" + item.time + "</div>" +
+            "<div style='line-height:1.7;white-space:pre-wrap;'>" + item.text + "</div>" +
+          "</div>";
+      });
+    }
+
+    function saveMoment() {
+      const input = document.getElementById("momentInput");
+      const text = input.value.trim();
+
+      if (!text) return;
+
+      const moments = JSON.parse(localStorage.getItem("moments") || "[]");
+
+      moments.push({
+        text: text,
+        time: new Date().toLocaleString("tr-TR")
+      });
+
+      localStorage.setItem("moments", JSON.stringify(moments));
+
+      input.value = "";
+      loadMoments();
+    }
+
+    loadMoments();
+  </script>
+
+</body>
+</html>
